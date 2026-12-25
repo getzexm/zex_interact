@@ -1,0 +1,62 @@
+/* What is drawn on the game: one letter, one outline, one shadow, one key, one grid (the minimap).
+   Everything is read here: a page never gives a letter size, an outline or a shadow again.
+   The pages read [core]/zexframework/style/pose.css: change that one, and every screen changes. The same file in the other resources
+   is only for a server without zexframework. To change one screen only, change its index.html. */
+@font-face { font-family: "Jeu"; font-weight: 800; src: url("fonts/BarlowCondensed-ExtraBold.ttf"); }
+@font-face { font-family: "Jeu"; font-weight: 800; font-style: italic; src: url("fonts/BarlowCondensed-ExtraBoldItalic.ttf"); }
+@font-face { font-family: "Jeu"; font-weight: 500; src: url("fonts/BarlowCondensed-Medium.ttf"); }
+@font-face { font-family: "Cyrillic"; font-weight: 500; src: url("fonts/Cyrillic-Medium.woff2") format("woff2"); unicode-range: U+400-52F, U+2116; }
+@font-face { font-family: "Cyrillic"; font-weight: 800; font-style: italic; src: url("fonts/Cyrillic-ExtraBoldItalic.woff2") format("woff2"); unicode-range: U+400-52F, U+2116; }
+@font-face { font-family: "Arabic"; font-weight: 400 900; font-stretch: 75%; src: url("fonts/Arabic.woff2") format("woff2"); unicode-range: U+600-6FF; }
+@font-face { font-family: "Hebrew"; font-weight: 300 599; src: local("Segoe UI"), local("Arial"); unicode-range: U+590-5FF, U+FB1D-FB4F; }
+@font-face { font-family: "Hebrew"; font-weight: 600 900; src: local("Segoe UI Bold"), local("Arial Bold"); unicode-range: U+590-5FF, U+FB1D-FB4F; }
+:root {
+  /* The grid: the four edges of the minimap, in hundredths of the height. ZexM gives the real ones (message "carte"). */
+  --g: 2.96vh; --d: 30.92vh; --b: 2.5vh; --h: 18.1vh;      /* left, right, bottom, top (from the bottom) */
+  --l: calc(var(--d) - var(--g));                          /* its width */
+  --lettres: "Jeu", "Cyrillic", "Arabic", "Hebrew", "Arial Narrow", sans-serif;
+  --t1: 1.9vh; --t2: 1.6vh; --t3: 1.8vh; --t4: 3.1vh;      /* a title, a sentence, an amount, the money */
+  --contour: max(1.5px, .16vh); --encre: rgb(9 9 11 / .62);   /* the outline, under the letters */
+  --bord: 0 0 0 calc(var(--contour) / 2) var(--encre);     /* the same outline, around a round or a bar */
+  --ombre: drop-shadow(0 .06vh .22vh rgb(0 0 0 / .34));   /* short and soft */
+  --noir: rgb(13 13 16 / .66); --noir2: rgb(13 13 16 / .52);                       /* the dark of a line, at its round then under its words */
+  --rond: round(3.9vh, 2px); --rondhud: 4.6vh; --ecart: .75vh;
+  --fond: rgb(13 13 16 / .58); --vide: rgb(255 255 255 / .2); --rose: #ff2f64; --orange: #ff9640; --vert: #5fd488;
+  --elan: cubic-bezier(.22, 1, .36, 1);
+  --t5: 2.4vh; --trait: max(2px, round(.2vh, 1px)); --bordtrait: max(1px, round(.1vh, 1px)); --voile: rgb(84 84 92 / .58);   /* a list on the game: its line, and the round of its icons */
+}
+/* Titles, names, keys and numbers lean; a sentence does not. class="droit" on the page: nothing leans. */
+:root { --pente: italic; } :root.droit { --pente: normal; }
+* { box-sizing: border-box; }
+html, body { font-synthesis: weight; margin: 0; height: 100%; background: transparent; overflow: hidden; color: #fff; user-select: none; font: 500 var(--t2)/1.2 var(--lettres); }
+/* A line of text: cut along the letters, so it is centred on its real middle. */
+.t1, .t2, .t3 { -webkit-text-stroke: var(--contour) var(--encre); paint-order: stroke fill; text-box: trim-both cap alphabetic; }
+.t1 { font-size: var(--t1); font-weight: 800; font-style: var(--pente); line-height: 1.12; text-transform: uppercase; letter-spacing: .01em; }
+.t2 { font-size: var(--t2); font-weight: 500; line-height: 1.22; }
+.t3 { font-size: var(--t3); font-weight: 800; font-style: var(--pente); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+[dir=rtl] .t1, [dir=rtl] .t2 { line-height: 1.4; unicode-bidi: plaintext; text-align: right; }
+/* The key: a white round, a black letter. */
+.t-touche { flex: none; position: relative; min-width: 3.1vh; height: 3.1vh; padding: 0 .95vh; border-radius: 1.55vh; display: grid; place-items: center; background: #fff; color: #101013; box-shadow: var(--bord); font: 800 2vh/1 var(--lettres); font-style: var(--pente); direction: ltr; white-space: nowrap; text-transform: none; -webkit-text-stroke: 0; }
+.t-touche > span { text-box: trim-both cap alphabetic; }
+/* The round of a message: dark, a ring, a white icon. */
+.t-rond { flex: none; position: relative; width: var(--rond); height: var(--rond); border-radius: 50%; display: grid; place-items: center; background: var(--fond); box-shadow: var(--bord); }
+.t-rond::before { content: ""; position: absolute; inset: 0; padding: .3vh; border-radius: inherit; background: conic-gradient(var(--c, #fff) calc(var(--plein, 1) * 360deg), var(--vide) calc(var(--plein, 1) * 360deg + 1deg)); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - .3vh - .5px), #000 calc(100% - .3vh + .5px)); }
+.t-rond svg { width: round(2.1vh, 2px); height: round(2.1vh, 2px); fill: #fff; }
+/* A line above the minimap, exactly as wide: a notification, the death. One height for all of them, whatever they say: the round and
+   the same air all around it. A title and two lines of text fit in it; with less, they are centred. */
+.t-ligne { --air: .7vh; --coin: calc(var(--rond) / 2 + var(--air)); width: 100%; height: round(up, calc(var(--rond) + 2 * var(--air)), 2px); display: flex; align-items: center; gap: 1vh; padding-inline-start: var(--air); border-radius: var(--coin) 0 0 var(--coin); background: linear-gradient(90deg, var(--noir) calc(var(--rond) / 2), var(--noir2) 55%, transparent); }
+[dir=rtl] .t-ligne { border-radius: 0 var(--coin) var(--coin) 0; background: linear-gradient(270deg, var(--noir) calc(var(--rond) / 2), var(--noir2) 55%, transparent); }
+.t-mots { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .52vh; }
+.t-mots .t1 { font-size: 1.55vh; } .t-mots .t2 { font-size: 1.3vh; line-height: 1.13; } [dir=rtl] .t-mots .t2 { line-height: 1.2; }
+.t-mots > :empty { display: none; }
+/* The voice: the microphone and three bars, on the bottom line of the map. */
+.t-voix { position: absolute; bottom: var(--b); display: flex; align-items: flex-end; gap: .32vh; filter: var(--ombre); }
+.t-voix svg { display: block; width: 1.82vh; height: 2.8vh; margin-inline-end: .38vh; fill: #fff; stroke: var(--encre); stroke-width: var(--contour); paint-order: stroke fill; overflow: visible; transition: fill .12s; }
+.t-voix svg path { vector-effect: non-scaling-stroke; }
+.t-voix i { width: .8vh; height: 1.1vh; border-radius: .16vh; background: #fff; opacity: .34; box-shadow: var(--bord); transition: opacity .18s linear, background .12s; }
+.t-voix i:nth-of-type(2) { height: 1.6vh; } .t-voix i:nth-of-type(3) { height: 2.1vh; } .t-voix i.on { opacity: 1; }
+.t-voix.talking svg { fill: var(--rose); } .t-voix.talking i.on { background: var(--rose); } .t-voix.cut svg { opacity: .45; }
+/* A list on the game: a thin white line, and a white icon in a grey round. */
+.t-trait { width: calc(var(--trait) + 2 * var(--bordtrait)); background: linear-gradient(#fff 0 0) center / var(--trait) 100% no-repeat, rgb(9 9 11 / .5); }
+.t-icone { flex: none; width: 2.7vh; height: 2.7vh; border-radius: 50%; display: grid; place-items: center; background: var(--voile); transition: background .14s linear; }
+.t-icone svg, .t-icone img { display: block; width: 1.75vh; height: 1.75vh; object-fit: contain; overflow: visible; }

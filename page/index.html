@@ -1,0 +1,152 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- The style of every screen is in zexframework. Without it: the copy that is here. -->
+<link rel="stylesheet" href="https://cfx-nui-zexframework/style/pose.css" onerror="this.onerror = null; this.href = 'pose.css'"><script src="pose.js"></script>
+<style>
+  /* At the bottom right: on the bottom line of the minimap, with its margin. --pousse: the speedometer is there, they go above it.
+     The key is always against the edge of the screen, in every language. Drawn like the aiming key of zex_target: its white round on
+     a thin white line, and a small white point for a sentence that has no key. */
+  #prompts { position: absolute; right: var(--g); bottom: calc(var(--b) + var(--pousse, 0vh)); display: flex; flex-direction: column; align-items: flex-end; gap: round(1vh, 1px); width: max-content; max-width: 46vh; direction: ltr; transition: bottom .42s var(--elan); }
+  .card { position: relative; display: flex; flex-direction: row-reverse; align-items: center; gap: round(1.1vh, 1px); min-height: 3.1vh; max-width: 100%; filter: var(--ombre); opacity: 0; transform: translate3d(2.6vh, 0, 0); transition: transform .42s var(--elan), opacity .24s linear; }
+  .card:has(~ .card:not(.out))::after { content: ""; position: absolute; z-index: -1; right: calc(1.55vh - var(--trait) / 2 - var(--bordtrait)); top: 50%; height: calc(100% + round(1vh, 1px)); width: calc(var(--trait) + 2 * var(--bordtrait)); background: linear-gradient(#fff 0 0) center / var(--trait) 100% no-repeat, rgb(9 9 11 / .5); }
+  .point { display: none; flex: none; width: round(.9vh, 2px); height: round(.9vh, 2px); margin-inline: calc(1.55vh - round(.9vh, 2px) / 2); border-radius: 50%; background: #fff; box-shadow: var(--bord); }
+  .key:has(> span:empty) + .point { display: block; }
+  .say.t1 { font-size: 2.05vh; }
+  .card.in { opacity: 1; transform: none; }
+  .card.out { transition: transform .26s ease-in, opacity .22s linear; }
+  /* To hold: a ring fills around the key. Config.Accent changes --accent. */
+  @property --full { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .held .key::before { content: ""; position: absolute; inset: -.55vh; padding: .3vh; border-radius: 2.1vh; background: conic-gradient(var(--accent, var(--rose)) calc(var(--full) * 360deg), rgb(255 255 255 / .3) calc(var(--full) * 360deg + 1deg)); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .key:has(> span:empty) { display: none; }
+  .say { min-width: 0; white-space: nowrap; unicode-bidi: plaintext; }
+  .long .say { white-space: normal; overflow-wrap: anywhere; text-align: right; text-wrap: pretty; }
+  .phrase .say { text-transform: none; line-height: 1.4; }
+  /* One of them is on two lines: smaller letters for all of them, always the same size together. The card keeps the height of its
+     key. A longer help grows: nothing it asks for is cut. */
+  .small .say { font-size: 1.5vh; line-height: 1.15; } .small kbd { min-width: 1.6vh; height: 1.6vh; margin-inline: .1vh; padding: 0 .45vh; border-radius: .8vh; font-size: 1.15vh; vertical-align: -.28vh; }
+  kbd { display: inline-grid; place-items: center; min-width: 2.3vh; height: 2.3vh; margin-inline: .2vh; padding: 0 .6vh; border-radius: 1.15vh; background: #fff; color: #101013; box-shadow: var(--bord); font: 800 1.5vh/1 var(--lettres); font-style: var(--pente); -webkit-text-stroke: 0; vertical-align: -.45vh; direction: ltr; }
+</style>
+</head>
+<body>
+<div id="prompts"></div>
+<script>
+  const root = document.documentElement;
+
+  // A text of the game, with its codes: ~r~ or ^1 colours, ~n~ a new line, ~INPUT_CONTEXT~ a key. Never HTML.
+  const COLOURS = { r: '#ff6464', g: '#5fd488', b: '#7db8ff', y: '#ffd65c', o: '#ff9640', p: '#b995ff', c: '#b9b9c0', m: '#8a8a91', q: '#ff8fc7',
+    1: '#ff6464', 2: '#5fd488', 3: '#ffd65c', 4: '#7db8ff', 5: '#7de3ff', 6: '#b995ff', 8: '#ff6464', 9: '#7db8ff' };
+  function write(e, text, codes, keys) {
+    if (!codes) return e.textContent = text;
+    e.textContent = '';
+    let colour = '';
+    for (const part of String(text).split(/(~[a-zA-Z0-9_]+~|\^\d)/)) {
+      const code = /^~(\w+)~$/.exec(part)?.[1].toLowerCase() ?? /^\^(\d)$/.exec(part)?.[1];
+      if (code === undefined) {
+        if (!part) continue;
+        if (!colour) { e.append(part); continue; }
+        const s = e.appendChild(document.createElement('span'));
+        s.textContent = part;
+        s.style.color = colour;
+      } else if (code === 'n') e.append(document.createElement('br'));
+      else if (code.startsWith('input_')) e.appendChild(document.createElement('kbd')).textContent = keys?.[part] ?? code.slice(6).toUpperCase();
+      else colour = COLOURS[code] || '';
+    }
+  }
+
+  // "Press ~INPUT_CONTEXT~ to open": the key goes in its own round, the text starts after it.
+  const COLOUR = '(?:~[a-z]~|\\^\\d)*', PRESS = new RegExp(`^\\s*${COLOUR}(?:press|push|tap|hit|appuyez sur|appuyer sur|appuie sur)(?: the key| la touche)?\\s+${COLOUR}(~input_\\w+~)${COLOUR}\\s*(?:to|for|pour|:|-)\\s+(.+)$`, 'is');
+  function split(c) {
+    if (!c.keys) return c;
+    const m = PRESS.exec(c.text);
+    if (!m || /~input_/i.test(m[2])) return { ...c, phrase: true };
+    return { ...c, key: c.keys[m[1]] ?? m[1].slice(7, -1), text: m[2].replace(/^((?:~[a-z]~|\^\d)*)(.)/is, (_, a, b) => a + b.toLocaleUpperCase(root.lang)) };
+  }
+
+  const prompts = document.getElementById('prompts'), cards = new Map();   // id → card
+  function fit(e) {
+    e.classList.toggle('long', e.phrase || /~n~/i.test(e.text));
+    const s = e.querySelector('.say'), words = document.createRange();
+    words.selectNodeContents(s);   // not scrollWidth: it does not see what goes out on the left, in Arabic
+    if (!e.phrase && words.getBoundingClientRect().width > s.clientWidth + 1) e.classList.add('long');
+    return s.offsetHeight > 1.35 * parseFloat(getComputedStyle(s).lineHeight);
+  }
+  function fitAll() {
+    prompts.classList.remove('small');
+    const two = [...cards.values()].map(fit).includes(true);
+    prompts.classList.toggle('small', two);
+  }
+  function showPrompts(list) {
+    const now = new Set(list.map(c => c.id));
+    for (const [id, e] of cards) if (!now.has(id)) {
+      cards.delete(id);
+      e.classList.add('out');
+      e.classList.remove('in');
+      setTimeout(() => e.remove(), 280);
+    }
+    const fresh = [];
+    for (const raw of list) {
+      const c = split(raw);
+      let e = cards.get(c.id);
+      if (!e) {
+        if (!cards.size) prompts.replaceChildren();   // what was leaving makes room at once
+        e = document.createElement('div');
+        e.innerHTML = '<div class="key t-touche"><span></span></div><i class="point"></i><div class="say t1"></div>';
+        e.className = 'card';
+        cards.set(c.id, e);
+        fresh.push(e);
+      }
+      prompts.append(e);
+      e.text = c.text;
+      e.phrase = c.phrase;
+      e.classList.toggle('phrase', !!c.phrase);
+      e.querySelector('.key span').textContent = c.key ?? '';
+      write(e.querySelector('.say'), c.text, true, c.keys);
+    }
+    fitAll();
+    prompts.offsetWidth;   // the starting place is taken into account, then it slides in
+    fresh.forEach(e => e.classList.add('in'));
+  }
+  // The key is down: the ring fills in as many milliseconds. Let go: it is gone.
+  function hold({ id, ms }) {
+    const e = cards.get(id);
+    if (!e) return;
+    e.classList.toggle('held', !!ms);
+    e.style.transition = '';
+    e.style.setProperty('--full', 0);
+    if (!ms) return;
+    e.offsetWidth;
+    e.style.transition = `transform .42s var(--elan), opacity .24s linear, --full ${ms}ms linear`;
+    e.style.setProperty('--full', 1);
+  }
+
+  // The colour of the ring. An accent that is too dark is made lighter. The one of ZexM: its bright red.
+  function accent(hex) {
+    let v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const lum = () => v.map(c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
+    while (lum() < .075) v = v.map(c => Math.min(255, c + (255 - c) * .08 + 1));
+    if (hex.toLowerCase() === '#cf1236') root.style.removeProperty('--accent');
+    else root.style.setProperty('--accent', `rgb(${v.map(Math.round)})`);
+  }
+
+  function again() { fitAll(); }   // another screen size, or the letters have just loaded
+  addEventListener('resize', again);
+  document.fonts.addEventListener('loadingdone', again);
+
+  addEventListener('message', ({ data }) => {
+    if (data?.action === 'prompt') showPrompts(Array.isArray(data.cards) ? data.cards : []);
+    else if (data?.action === 'hold') hold(data);
+    else if (data?.action === 'settings') {
+      root.lang = data.lang || 'en';
+      root.dir = /^(ar|fa|he|ur)/.test(root.lang) ? 'rtl' : 'ltr';
+      accent(data.accent);
+    }
+  });
+
+  // The letters are loaded before the first prompt.
+  Promise.all(['500', '800'].map(f => document.fonts.load(f + ' 20px "Jeu"')))
+    .finally(() => fetch(`https://${GetParentResourceName()}/ready`, { method: 'POST', body: '{}' }));
+</script>
+</body>
+</html>
