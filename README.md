@@ -2,7 +2,7 @@
 
 What to press, at the bottom right of the screen: a white key, and what it does on its left. It goes above the speedometer. It needs no other resource, and works with any script.
 
-A resource for [ZexM](https://getzexm.com) servers. Version `1.0.0`, the one that comes with ZexM 0.4.2. It is public and you can modify it: see [the license](#license).
+A resource for [ZexM](https://getzexm.com) servers. Version `1.0.0`, the one that comes with ZexM 0.4.4. It is public and you can modify it: see [the license](#license).
 
 > [!WARNING]
 > The ZEX resources are still in beta. Names and settings can change between two versions.

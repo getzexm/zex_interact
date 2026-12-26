@@ -24,7 +24,8 @@ local ready = false              -- the page is there
 local driving = false            -- in a vehicle: only the cards that asked for it
 local scene = false              -- a script hides the whole display (DisplayHud(false)), like a film: only the cards that asked for it
 
-local style = { accent = Config.Accent, lang = Config.Language }
+local server = GetConvar('zex_language', '')   -- zexframework: one language for all its scripts
+local style = { accent = Config.Accent, lang = server ~= '' and server or Config.Language }
 if type(style.accent) ~= 'string' or not style.accent:match('^#%x%x%x%x%x%x$') then
   print(("^3zex_interact: config.lua: Accent = '%s' is not a colour like '#cf1236'.^7"):format(tostring(style.accent)))
   style.accent = '#cf1236'
