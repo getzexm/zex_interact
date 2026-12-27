@@ -41,13 +41,13 @@ function MinimapPlace(again, edges)
   if again then tell = true return end
   if tell and last then tell = nil return last end
   if not calm() then return end
-  if SixM and SixM.GetMinimapEdges then
-    if not edgesNow then keep(SixM.GetMinimapEdges()) end
+  if ZexM and ZexM.GetMinimapEdges then
+    if not edgesNow then keep(ZexM.GetMinimapEdges()) end
     local e = edgesNow
     return e and e[1] and moved({ action = 'carte', g = e[2], d = e[3], b = e[4], h = e[5] }) or nil
   end
-  if not SixM or not SixM.GetMinimapRect then return end
-  local x, y, w, h = SixM.GetMinimapRect()
+  if not ZexM or not ZexM.GetMinimapRect then return end
+  local x, y, w, h = ZexM.GetMinimapRect()
   if not h or w <= 0 or h <= 0 or x < -0.01 or y <= 0 or x + w > 1.01 or y + h > 1.01 then return end
   if x < 0.005 and y + h > 0.995 then   -- the whole box, up to the corner of the screen: only the map
     local right, bottom = edges and edges.right or EMPTY.right, edges and edges.bottom or EMPTY.bottom

@@ -5,7 +5,7 @@ lua54 'yes'
 
 name 'zex_interact'
 description 'The prompts: the key to press, the key to hold, and the help texts of FiveM scripts'
-version '1.0.0'
+version '1.0.1'
 
 client_scripts { 'config.lua', 'client/minimap.lua', 'client/interact.lua' }
 

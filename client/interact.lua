@@ -14,7 +14,7 @@
 -- away when the resource stops. The help texts of FiveM scripts come here too.
 -- While this runs, the game no longer shows its own prompts, nor does what they offered (tills, cameras, alarms), even with
 -- 6m_interactions_jeu 1. Doors and getting in a vehicle stay with the game. Given back by itself when this stops.
-if SixM and SixM.TakeInteractions then SixM.TakeInteractions(true) end
+if ZexM and ZexM.TakeInteractions then ZexM.TakeInteractions(true) end
 
 local HELP = 'sixm:help'         -- a help text of the game, next to the resources
 local shown, order = {}, {}      -- resource → its cards; the first to ask is on top
